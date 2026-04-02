@@ -1,0 +1,84 @@
+name: Screenshot
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  screenshot:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Puppeteer
+        run: npm install puppeteer
+
+      - name: Take Screenshot
+        run: |
+          node -e "
+          const puppeteer = require('puppeteer');
+          (async () => {
+            const browser = await puppeteer.launch({args: ['--no-sandbox']});
+            const page = await browser.newPage();
+            await page.setViewport({width: 1920, height: 1080});
+            await page.goto('https://solar-carport.meiwajp-dev.link/meiwa-niigata-factory', {waitUntil: 'networkidle2', timeout: 60000});
+            await page.screenshot({path: 'docs/screenshot.png', type: 'png', quality: 85});
+            await browser.close();
+          })();
+          "
+
+      - name: Commit and Push
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add docs/screenshot.png
+          git commit -m "update screenshot" || echo "No changes"
+          git push
+```
+
+5. **`https://★ここをスクショしたいURLに書き換える★`** の部分を実際のURLに変える
+   - 例：`https://www.jma.go.jp/bosai/map.html`
+6. 右上の緑「**Commit changes**」ボタンをクリック
+7. そのまま「**Commit changes**」をクリック
+
+---
+
+## STEP 5：手動で1回テスト実行する
+
+1. リポジトリ上部の「**Actions**」タブをクリック
+2. 左側に「**Screenshot**」というワークフローが表示されるのでクリック
+3. 右側に「**Run workflow**」ボタンがあるのでクリック
+4. 小さいドロップダウンが出るので、そのまま緑の「**Run workflow**」をクリック
+5. ページを更新すると実行中のジョブが表示される
+6. クリックして中身を確認し、✅ 緑のチェックになれば成功
+
+---
+
+## STEP 6：サイネージに設定するURLを確認する
+
+以下のURLが画像URLになります：
+```
+https://★GitHubユーザー名★.github.io/signage-screenshot/screenshot.png
+```
+
+例：GitHubユーザー名が `yamada-taro` なら：
+```
+https://meiwanow.github.io/signage-screenshot/screenshot.png
+```
+
+このURLをブラウザで開いて画像が表示されれば完成です。
+
+---
+
+## キャッシュ対策（サイネージが古い画像を表示し続ける場合）
+
+サイネージの設定URLを以下のように変えると、毎回新しい画像を取得しやすくなります：
+```
+https://★ユーザー名★.github.io/signage-screenshot/screenshot.png?v=1
